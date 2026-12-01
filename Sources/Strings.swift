@@ -381,6 +381,26 @@ public enum S {
           "The conversation is kept — reopen it with claude attach",
           "会話は残ります — claude attach で開き直せます")
     }
+    /// 신호로 멈추는 줄의 두 번째 단계 안내. `claude attach` 는 백그라운드 세션만의 길이다.
+    static var stopKeepsLog: String {
+        p("프로세스에 종료 신호를 보냅니다 — 대화 기록은 남습니다",
+          "Sends a quit signal to the process — the conversation log is kept",
+          "プロセスに終了シグナルを送ります — 会話の記録は残ります")
+    }
+    static var stopNoResponse: String {
+        p("5초 안에 내려가지 않았습니다", "It did not quit within 5 seconds",
+          "5秒以内に終了しませんでした")
+    }
+    /// 연결된 터미널을 잃고 프로세스만 남은 줄. 회색인 이유로 툴팁에 적는다.
+    static var noTerminal: String {
+        p("연결된 터미널이 없어 갈 수 없습니다", "No terminal attached, so there is nowhere to jump",
+          "ターミナルが無いため移動できません")
+    }
+    static var stopHintSignal: String {
+        p("우클릭 메뉴에서 이 세션의 프로세스를 끌 수 있습니다",
+          "Right-click for a menu to quit this session's process",
+          "右クリックのメニューで、このセッションのプロセスを終了できます")
+    }
     /// 멈출 수 있는 줄이라고 툴팁에 적는다. 우클릭해 보기 전에는 알 길이 없다.
     static var stopHint: String {
         p("우클릭 메뉴에서 이 백그라운드 세션을 멈출 수 있습니다",

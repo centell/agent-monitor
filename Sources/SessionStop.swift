@@ -18,13 +18,24 @@ enum SessionStop {
     /// 있는 줄이 정확히 같은 집합이라, 「눌러도 아무 데도 못 가던 그 줄」에 비로소 할 일이
     /// 생긴다.
     ///
-    /// `isBackground` 만으로 가르면 안 된다. **이어진 세션은 `kind: "bg"` 인 채로 목록에
-    /// 남는다** — 대화가 daemon 쪽 프로세스로 옮겨 갔을 뿐, 사람이 앉아 있는 진짜 세션이다.
-    /// 그 줄에 멈추기를 달면 주인이 지금 쓰고 있는 세션을 끄게 된다. 물려받은 창이 있는지
-    /// (`continuedFromPid`)를 함께 봐야 갈린다.
+    /// 예전에는 `isBackground && continuedFromPid == nil` 만 멈출 수 있었다. 그런데 회색인
+    /// 이유는 하나가 아니다 — 백그라운드라서 갈 창이 없는 줄도 있지만, **터미널이 닫혀
+    /// tty 도 deepLink 도 잃은 채 프로세스만 남은 줄**도 있다. 뒤쪽은 회색이고 고정만
+    /// 되고 끌 길이 없어 손쓸 방법이 하나도 없었다. 두 집합이 어긋났던 것이다.
+    ///
+    /// 이어진 세션이 창을 가진 채 쓰이고 있으면 `canJump` 가 true 라 여기 안 들어온다 —
+    /// 주인이 지금 쓰는 세션에 멈추기가 달리는 일은 없다.
     static func canStop(_ session: Session) -> Bool {
-        session.isBackground && session.continuedFromPid == nil
+        !SessionJump.canJump(session)
     }
+
+    /// 어떻게 멈추는가. **`claude stop` 이 통하는 줄과 신호밖에 없는 줄이 갈린다.**
+    ///
+    /// 백그라운드 세션은 daemon 아래 `bg-pty-host` 가 쥐고 있어 신호를 받을 주인이 거기다 —
+    /// CLI 에게 시킨다. 그 밖(터미널을 잃고 남은 대화형 세션)은 `claude stop` 이 모르는
+    /// 줄이라 프로세스에 SIGTERM 을 보낸다. 대화형 세션은 그것으로 기록을 마무리하고 내려간다
+    /// (`SessionReopen.terminate` 가 같은 길을 쓴다).
+    static func usesSignal(_ session: Session) -> Bool { !session.isBackground }
 
     enum Outcome {
         case stopped
@@ -69,6 +80,7 @@ enum SessionStop {
 
     /// 세션을 멈춘다. **부르는 쪽 줄을 막는다** — 부르는 자리가 이미 딴 줄이다 (`stop(_:then:)`).
     private static func run(_ session: Session) -> Outcome {
+        if usesSignal(session) { return signal(session) }
         guard let claude = binary() else { return .noBinary }
 
         let task = Process()
@@ -94,10 +106,32 @@ enum SessionStop {
         let data = out.fileHandleForReading.readDataToEndOfFile()
         task.waitUntilExit()
 
-        if task.terminationStatus == 0 { return .stopped }
+        if task.terminationStatus == 0 {
+            // 이어진 세션은 대화가 daemon 쪽에, 창 프로세스가 앞선 쪽에 남아 있다. 이 줄이
+            // 회색이라는 것은 그 창이 갈 수 없는 것(tty 없음)이라는 뜻이므로 함께 내린다.
+            if let window = session.continuedFromPid, window > 1 { kill(window, SIGTERM) }
+            return .stopped
+        }
         let said = String(decoding: data, as: UTF8.self)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         return .failed(said.isEmpty ? S.errExit(Int(task.terminationStatus)) : said)
+    }
+
+    /// SIGTERM 을 보내고 **내려갈 때까지 기다린다.** 신호는 보내자마자 돌아오지만 상대가
+    /// 내려갔는지는 모른다 — 안 기다리면 줄은 「멈추는 중」으로 영영 남을 수 있다.
+    private static func signal(_ session: Session) -> Outcome {
+        let pid = session.pid
+        guard pid > 1 else { return .failed(S.errExit(Int(pid))) }
+        if kill(pid, SIGTERM) != 0 {
+            // 이미 없으면 목적을 이룬 것이다.
+            if errno == ESRCH { return .stopped }
+            return .failed(String(cString: strerror(errno)))
+        }
+        for _ in 0..<50 {                       // 5초
+            if kill(pid, 0) != 0 { return .stopped }
+            Thread.sleep(forTimeInterval: 0.1)
+        }
+        return .failed(S.stopNoResponse)
     }
 
     /// 멈추고 나서 알린다.

@@ -269,7 +269,8 @@ final class FloatingPanelController: NSObject {
             confirm.addItem(go)
             // 대화가 남는다는 것을 그 자리에 적는다. 되돌릴 수 있는 종료라는 것을 모르면
             // 누르기까지의 무게가 실제보다 무거워진다.
-            let note = NSMenuItem(title: S.stopKeepsChat, action: nil, keyEquivalent: "")
+            let note = NSMenuItem(title: SessionStop.usesSignal(session) ? S.stopKeepsLog : S.stopKeepsChat,
+                                  action: nil, keyEquivalent: "")
             note.isEnabled = false
             confirm.addItem(note)
             stop.submenu = confirm

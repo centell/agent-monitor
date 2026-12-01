@@ -216,10 +216,13 @@ enum SessionRowStyle {
         if let from = session.continuedFromPid { tip += "\n" + S.continuedFrom(Int(from)) }
         // 갈 수 없는 줄에는 왜 못 가는지 적는다.
         else if session.isBackground { tip += "\n" + S.backgroundNoWindow }
+        else if !SessionJump.canJump(session) { tip += "\n" + S.noTerminal }
         if SessionJump.canJump(session) { tip += "\n" + SessionJump.hint(for: session) }
         // 멈출 수 있는 줄이라는 것은 우클릭해 보기 전에는 알 길이 없다. 마침 이 줄은
         // 눌러도 갈 데가 없는 줄이라, 여기 말고는 할 일을 알릴 자리가 없다.
-        if inPanel, SessionStop.canStop(session) { tip += "\n" + S.stopHint }
+        if inPanel, SessionStop.canStop(session) {
+            tip += "\n" + (SessionStop.usesSignal(session) ? S.stopHintSignal : S.stopHint)
+        }
         tip += "\n" + (inPanel ? (session.isPinned ? S.unpinHintPanel : S.pinHintPanel)
                                : (session.isPinned ? S.unpinHint : S.pinHint))
         if let m = session.metrics { tip += "\n" + S.descendants(m.descendantCount) }
