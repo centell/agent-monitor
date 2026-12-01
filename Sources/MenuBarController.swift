@@ -390,6 +390,19 @@ final class MenuBarController: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             sub.addItem(.separator())
             sub.addItem(action(S.reopenAll, #selector(reopenAll)))
+            // 하나만 지우는 길. 열기와 같은 줄에 달면 눌렀다가 열려 버리므로 따로 묶는다.
+            if pending.count > 1 {
+                let removeItem = NSMenuItem(title: S.reopenRemoveOne, action: nil, keyEquivalent: "")
+                let removeMenu = NSMenu()
+                removeMenu.autoenablesItems = false
+                for saved in pending {
+                    let entry = action(reopenTitle(saved), #selector(removeOne(_:)))
+                    entry.representedObject = saved.id
+                    removeMenu.addItem(entry)
+                }
+                removeItem.submenu = removeMenu
+                sub.addItem(removeItem)
+            }
             sub.addItem(action(S.reopenDismiss, #selector(dismissReopen)))
             item.submenu = sub
             menu.addItem(item)
@@ -430,6 +443,11 @@ final class MenuBarController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func reopen(_ list: [SavedSession]) { SessionReopen.shared.openAll(list) }
 
     @objc private func dismissReopen() { SessionReopen.shared.dismiss() }
+
+    @objc private func removeOne(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? String else { return }
+        SessionReopen.shared.remove(id: id)
+    }
 
     /// 저장은 누르는 순간 한다. 닫기는 확인을 받고 한다.
     @objc private func saveAndCloseAll() {

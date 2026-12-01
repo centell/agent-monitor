@@ -367,6 +367,9 @@ final class FloatingPanelController: NSObject {
             let reopen = NSMenuItem(title: S.reopenAll, action: #selector(reopenAll), keyEquivalent: "")
             reopen.target = self
             menu.addItem(reopen)
+            let clear = NSMenuItem(title: S.reopenDismiss, action: #selector(dismissReopen), keyEquivalent: "")
+            clear.target = self
+            menu.addItem(clear)
         }
         menu.addItem(.separator())
         let close = NSMenuItem(title: S.panelHideItem, action: #selector(hidePanel), keyEquivalent: "")
@@ -405,6 +408,11 @@ final class FloatingPanelController: NSObject {
     /// 열면 Terminal 이 앞으로 나오므로 「상시 창은 앞을 안 뺏는다」와 다투지 않는다.
     @objc private func reopenAll() {
         SessionReopen.shared.openAll(SessionReopen.shared.pending(live: sessions))
+    }
+
+    @objc private func dismissReopen() {
+        SessionReopen.shared.dismiss()
+        forceRebuild()
     }
 }
 
