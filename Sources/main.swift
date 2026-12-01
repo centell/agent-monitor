@@ -200,6 +200,7 @@ if args.contains("--json") {
             "label": s.state.label,
             "needsAttention": s.state.needsAttention,
             "canJump": SessionJump.canJump(s),
+            "canStop": SessionStop.canStop(s),
             "estimated": s.isEstimated,
             "pinned": s.isPinned,
             "accountRoot": s.accountRoot.path,
