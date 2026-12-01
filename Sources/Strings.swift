@@ -470,6 +470,7 @@ public enum S {
         p("저장한 세션 다시 열기 (\(n)개)", "Reopen Saved Sessions (\(n))", "保存したセッションを再び開く (\(n)件)")
     }
     static var reopenAll: String     { p("모두 열기", "Open All", "すべて開く") }
+    static var reopenRemoveOne: String { p("하나만 지우기", "Remove One", "1件だけ消去") }
     static var reopenDismiss: String { p("목록 지우기", "Clear List", "リストを消去") }
     static var reopenWasWorking: String { p("작업 중이었음", "was working", "作業中だった") }
     static var reopenBackground: String { p("백그라운드", "background", "バックグラウンド") }

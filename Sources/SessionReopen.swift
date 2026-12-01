@@ -93,6 +93,19 @@ final class SessionReopen {
             .filter { !opened.contains($0.id) }
     }
 
+    /// 목록에서 하나만 뺀다. 다시 열지 않는다.
+    ///
+    /// 한참 전에 저장한 줄 하나 때문에 목록 전체를 걷으면 나머지도 잃는다. 마지막 하나를
+    /// 빼면 목록 자체를 걷는다 — 빈 목록이 남으면 메뉴에 「(0개)」가 걸린다.
+    func remove(id: String) {
+        guard var s = snapshot, var saved = s.saved else { return }
+        saved.sessions.removeAll { $0.id == id }
+        saved.gone.removeAll { $0 == id }
+        s.saved = saved.sessions.isEmpty ? nil : saved
+        snapshot = s
+        write(s)
+    }
+
     /// 다시 열지 않고 목록을 걷는다.
     func dismiss() {
         guard var s = snapshot else { return }

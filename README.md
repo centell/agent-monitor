@@ -210,7 +210,7 @@ yours to do — the app never restarts the Mac.
 **After the restart** the menu has a **Reopen Saved Sessions (N)** item, just above
 **Show panel**; the panel shows the same line. The submenu lists each session by name and folder
 and marks the ones that were working when they were cut off. Click one to open only that session,
-or **Open All** for every one; **Clear List** forgets the list without opening anything. Each
+or **Open All** for every one; **Remove One** drops a single entry, and **Clear List** forgets the whole list, both without opening anything (Clear List is also in the panel header's right-click menu). Each
 session comes back as `claude --resume <id>`, in its own folder, under the same account. Nothing
 opens until you click — seven sessions starting on their own would cost windows and tokens you
 may not want.
