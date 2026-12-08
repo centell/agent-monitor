@@ -77,11 +77,19 @@ enum RowTint {
     /// 거르는데, 걸러진 목록으로 비켜 주면 같은 저장소가 메뉴와 창에서 **다른 색**을 받는다.
     /// 그래서 비켜 주기는 늘 전체를 보고 하고, 「둘 이상인가」만 보이는 줄로 센다 —
     /// 가려진 형제 때문에 띠가 달리면 화면에서는 혼자인 줄에 띠가 붙은 것으로 보인다.
-    static func groupColors(for visible: [Session], among all: [Session]) -> [String: NSColor] {
+    ///
+    /// 무리로 묶기를 켜 두면 띠는 저장소가 아니라 **그 무리**를 따른다 (`SessionFamilies`).
+    /// 덩어리와 띠가 다른 것을 묶으면 한 덩어리 안에 띠 색이 둘 섞여, 무엇이 형제인지를
+    /// 두 가지로 말하게 된다.
+    static func groupColors(for visible: [Session], among all: [Session],
+                            rule: FamilyRule = .off) -> [String: NSColor] {
+        func key(_ session: Session) -> String? {
+            rule == .off ? repoKey(for: session.cwd) : SessionFamilies.key(for: session, rule: rule)?.key
+        }
         func members(_ sessions: [Session]) -> [String: [String]] {
             var out: [String: [String]] = [:]
             for session in sessions {
-                guard let key = repoKey(for: session.cwd) else { continue }
+                guard let key = key(session) else { continue }
                 out[key, default: []].append(session.id)
             }
             return out.filter { $0.value.count >= 2 }

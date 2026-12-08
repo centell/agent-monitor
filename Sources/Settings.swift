@@ -214,6 +214,11 @@ public final class Settings: ObservableObject {
     /// 둘을 한 손잡이로 묶지 않는다. 엔진은 늘 둘 중 하나라 색이 모든 줄에 붙고,
     /// 띠는 형제가 있는 줄에만 붙는다 — 하나만 거슬릴 수 있다.
     @Published var tintRepo: Bool                   { didSet { persist() } }
+    /// 세션을 무리로 묶어 덩어리로 세울 것인가, 무엇으로 묶을 것인가 (`SessionFamilies`).
+    ///
+    /// 기본은 끔이다 — 켜면 줄의 순서가 바뀌는데, 보던 순서가 말없이 바뀌면 안 된다.
+    /// 켜 두면 색 띠도 저장소 대신 이 무리를 따른다 (`RowTint.groupColors`).
+    @Published var familyRule: FamilyRule           { didSet { persist() } }
 
     /// 메뉴바 숫자에 마우스를 올리기만 해도 목록을 열 것인가.
     ///
@@ -322,6 +327,7 @@ public final class Settings: ObservableObject {
         engineTint = EngineTint(rawValue: store.string(forKey: Key.engineTint) ?? "")
             ?? (store.object(forKey: Key.legacyTintEngine) as? Bool == false ? .off : .accessible)
         tintRepo = store.object(forKey: Key.tintRepo) as? Bool ?? true
+        familyRule = FamilyRule(rawValue: store.string(forKey: Key.familyRule) ?? "") ?? .off
         pinnedSessions = Set(store.stringArray(forKey: Key.pinned) ?? [])
         panelOpen = store.object(forKey: Key.panelOpen) as? Bool ?? false
         panelAlwaysOnTop = store.object(forKey: Key.panelAlwaysOnTop) as? Bool ?? true
@@ -395,6 +401,7 @@ public final class Settings: ObservableObject {
         showModel = false
         engineTint = .accessible
         tintRepo = true
+        familyRule = .off
         panelAlwaysOnTop = true
         panelWaitingOnly = false
         panelBackdropStyle = .blur
@@ -438,6 +445,7 @@ public final class Settings: ObservableObject {
         store.set(showModel, forKey: Key.showModel)
         store.set(engineTint.rawValue, forKey: Key.engineTint)
         store.set(tintRepo, forKey: Key.tintRepo)
+        store.set(familyRule.rawValue, forKey: Key.familyRule)
         store.set(pinnedSessions.sorted(), forKey: Key.pinned)
         store.set(panelOpen, forKey: Key.panelOpen)
         store.set(panelAlwaysOnTop, forKey: Key.panelAlwaysOnTop)
@@ -492,6 +500,7 @@ public final class Settings: ObservableObject {
         static let legacyTintEngine = "tintEngine"
         static let engineTint = "engineTint"
         static let tintRepo = "tintRepo"
+        static let familyRule = "familyRule"
         static let pinned = "pinnedSessions"
         static let panelOpen = "panelOpen"
         static let panelAlwaysOnTop = "panelAlwaysOnTop"
