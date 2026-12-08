@@ -135,7 +135,7 @@ final class FloatingPanelController: NSObject {
             let rule = settings.familyRule
             let blocks = rule == .off
                 ? [FamilyBlock(label: nil, items: shown)]
-                : SessionFamilies.arrange(shown, rule: rule)
+                : SessionFamilies.arrange(shown, rule: rule, order: settings.familyOrder)
             let ordered = blocks.flatMap(\.items)
             var blockStarts: [Int: FamilyBlock<Session>] = [:]
             var offset = 0

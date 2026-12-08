@@ -615,6 +615,9 @@ public enum S {
     static var familyByName: String  { p("이름", "Name", "名前") }
     static var familyByRepo: String  { p("저장소", "Repo", "リポジトリ") }
     static var familyByBoth: String  { p("둘 다", "Both", "両方") }
+    static var familyOrder: String   { p("무리 차례", "Group order", "グループの順番") }
+    static var familyOrderAttention: String { p("기다림 순", "By waiting", "待ち順") }
+    static var familyOrderName: String { p("이름 순", "By name", "名前順") }
     static var familyNote: String {
         p("이름은 마지막 「-」 앞으로 묶습니다 (vcrm-base · vcrm-w1 → vcrm). 「-base」 가 맨 위에 섭니다. 이름을 안 붙여 폴더 이름인 세션은 묶지 않습니다.",
           "Names group by the part before the last “-” (vcrm-base · vcrm-w1 → vcrm). “-base” goes first. Unnamed sessions (shown by folder name) stay apart.",

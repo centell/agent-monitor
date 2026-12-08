@@ -129,6 +129,12 @@ struct LayoutSettingsView: View {
                     ForEach(FamilyRule.allCases) { Text($0.label).tag($0) }
                 }
                 .pickerStyle(.segmented)
+                if settings.familyRule != .off {
+                    Picker(S.familyOrder, selection: $settings.familyOrder) {
+                        ForEach(FamilyOrder.allCases) { Text($0.label).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                }
                 if settings.familyRule == .name || settings.familyRule == .both {
                     Text(S.familyNote).font(.caption).foregroundStyle(.tertiary)
                 }

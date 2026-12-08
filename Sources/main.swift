@@ -255,7 +255,7 @@ if args.contains("--list") {
     let rule = Settings.shared.familyRule
     let blocks = rule == .off
         ? [FamilyBlock(label: nil, items: sessions)]
-        : SessionFamilies.arrange(sessions, rule: rule)
+        : SessionFamilies.arrange(sessions, rule: rule, order: Settings.shared.familyOrder)
     for (index, block) in blocks.enumerated() {
         // 묶었으면 덩어리 사이를 빈 줄로 띄우고 머리줄을 단다 — 메뉴의 선과 같은 자리다.
         if rule != .off, index > 0 { print("") }

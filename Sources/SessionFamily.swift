@@ -29,6 +29,26 @@ enum FamilyRule: String, CaseIterable, Identifiable {
     }
 }
 
+/// 덩어리를 어떤 차례로 세울 것인가.
+///
+/// 기다림을 따르면 손이 필요한 무리가 위로 오지만, 상태가 바뀔 때마다 덩어리가 자리를
+/// 옮긴다. 무리를 «자리»로 기억하는 사람에게는 그 움직임이 오히려 헷갈린다. 둘 중 무엇이
+/// 중한지는 보는 사람이 정한다.
+enum FamilyOrder: String, CaseIterable, Identifiable {
+    /// 그 무리에서 가장 앞에 서는 세션의 자리 — 오래 기다린 무리가 위로 온다.
+    case attention
+    /// 무리 이름순으로 고정. 혼자인 세션은 맨 아래에 모은다.
+    case name
+
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .attention: return S.familyOrderAttention
+        case .name:      return S.familyOrderName
+        }
+    }
+}
+
 /// 목록의 한 덩어리. `label` 이 없으면 무리가 아니라 **혼자인 세션들**을 모아 둔 것이다.
 struct FamilyBlock<Item> {
     let label: String?
@@ -102,13 +122,27 @@ enum SessionFamilies {
     }
 
     /// 세션 목록을 덩어리로 나눈다. `sessions` 는 이미 보일 순서로 선 목록이다.
-    static func arrange(_ sessions: [Session], rule: FamilyRule) -> [FamilyBlock<Session>] {
+    static func arrange(_ sessions: [Session], rule: FamilyRule,
+                        order: FamilyOrder = .attention) -> [FamilyBlock<Session>] {
         // 무리 안의 차례: 고정한 것 → 부모(`-base`) → 나머지.
         // 고정이 부모보다 앞선다 — 꽂은 줄이 덩어리 안에서 밀려나면 고정이 고정이 아니다.
-        let blocks = arrange(sessions,
+        var blocks = arrange(sessions,
                              key: { key(for: $0, rule: rule) },
                              lead: { $0.pinnedToTop ? 0 : tail(of: $0.name) == parentSuffix ? 1 : 2 })
-        guard rule == .both else { return blocks }
+        if rule == .both { blocks = disambiguated(blocks) }
+        return order == .name ? byLabel(blocks) : blocks
+    }
+
+    /// 무리 이름순으로 다시 세운다. 혼자인 세션은 한 덩어리로 모아 맨 아래에 둔다 —
+    /// 이름표가 없으니 이름순 자리가 없다. 그 안의 차례는 받은 그대로다.
+    static func byLabel<Item>(_ blocks: [FamilyBlock<Item>]) -> [FamilyBlock<Item>] {
+        let families = blocks.filter { $0.label != nil }
+            .sorted { $0.label!.localizedStandardCompare($1.label!) == .orderedAscending }
+        let loners = blocks.filter { $0.label == nil }.flatMap(\.items)
+        return loners.isEmpty ? families : families + [FamilyBlock(label: nil, items: loners)]
+    }
+
+    private static func disambiguated(_ blocks: [FamilyBlock<Session>]) -> [FamilyBlock<Session>] {
         // 「둘 다」는 저장소가 달라도 이름 앞머리가 같을 수 있다 (`fix-a` · `fix-b` 가 두 곳에).
         // 머리줄이 같으면 두 덩어리가 한 무리처럼 읽히므로, 겹칠 때만 저장소 이름을 덧붙인다.
         var seen: [String: Int] = [:]

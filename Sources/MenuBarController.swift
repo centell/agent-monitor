@@ -280,7 +280,7 @@ final class MenuBarController: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let rule = settings.familyRule
             let blocks = rule == .off
                 ? [FamilyBlock(label: nil, items: sessions)]
-                : SessionFamilies.arrange(sessions, rule: rule)
+                : SessionFamilies.arrange(sessions, rule: rule, order: settings.familyOrder)
             let ordered = blocks.flatMap(\.items)
             // 칸은 **목록을 통째로 보고** 세운다. 한 줄씩 그리면 그 칸에서 가장 넓은
             // 글이 얼마나 넓은지를 알 수 없어 정지점을 못 정한다 (`RowTypesetter`).

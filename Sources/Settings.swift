@@ -219,6 +219,9 @@ public final class Settings: ObservableObject {
     /// 기본은 끔이다 — 켜면 줄의 순서가 바뀌는데, 보던 순서가 말없이 바뀌면 안 된다.
     /// 켜 두면 색 띠도 저장소 대신 이 무리를 따른다 (`RowTint.groupColors`).
     @Published var familyRule: FamilyRule           { didSet { persist() } }
+    /// 덩어리의 차례 — 기다림을 따를 것인가, 무리 이름순으로 고정할 것인가 (`FamilyOrder`).
+    /// 기본은 기다림이다. 「손이 필요한 것 위로」가 이 앱의 첫 약속이라서.
+    @Published var familyOrder: FamilyOrder         { didSet { persist() } }
 
     /// 메뉴바 숫자에 마우스를 올리기만 해도 목록을 열 것인가.
     ///
@@ -328,6 +331,7 @@ public final class Settings: ObservableObject {
             ?? (store.object(forKey: Key.legacyTintEngine) as? Bool == false ? .off : .accessible)
         tintRepo = store.object(forKey: Key.tintRepo) as? Bool ?? true
         familyRule = FamilyRule(rawValue: store.string(forKey: Key.familyRule) ?? "") ?? .off
+        familyOrder = FamilyOrder(rawValue: store.string(forKey: Key.familyOrder) ?? "") ?? .attention
         pinnedSessions = Set(store.stringArray(forKey: Key.pinned) ?? [])
         panelOpen = store.object(forKey: Key.panelOpen) as? Bool ?? false
         panelAlwaysOnTop = store.object(forKey: Key.panelAlwaysOnTop) as? Bool ?? true
@@ -402,6 +406,7 @@ public final class Settings: ObservableObject {
         engineTint = .accessible
         tintRepo = true
         familyRule = .off
+        familyOrder = .attention
         panelAlwaysOnTop = true
         panelWaitingOnly = false
         panelBackdropStyle = .blur
@@ -446,6 +451,7 @@ public final class Settings: ObservableObject {
         store.set(engineTint.rawValue, forKey: Key.engineTint)
         store.set(tintRepo, forKey: Key.tintRepo)
         store.set(familyRule.rawValue, forKey: Key.familyRule)
+        store.set(familyOrder.rawValue, forKey: Key.familyOrder)
         store.set(pinnedSessions.sorted(), forKey: Key.pinned)
         store.set(panelOpen, forKey: Key.panelOpen)
         store.set(panelAlwaysOnTop, forKey: Key.panelAlwaysOnTop)
@@ -501,6 +507,7 @@ public final class Settings: ObservableObject {
         static let engineTint = "engineTint"
         static let tintRepo = "tintRepo"
         static let familyRule = "familyRule"
+        static let familyOrder = "familyOrder"
         static let pinned = "pinnedSessions"
         static let panelOpen = "panelOpen"
         static let panelAlwaysOnTop = "panelAlwaysOnTop"
