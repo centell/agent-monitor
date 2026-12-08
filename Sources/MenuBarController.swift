@@ -275,11 +275,23 @@ final class MenuBarController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         } else {
             let formatter = RowFormatter(settings: settings,
                                          nameWidth: RowFormatter.nameWidth(for: sessions))
+            // 무리로 묶기를 켰으면 덩어리 차례로 다시 세운다 (`SessionFamilies`).
+            // 꺼 두었으면 덩어리는 하나뿐이고 차례도 그대로다.
+            let rule = settings.familyRule
+            let blocks = rule == .off
+                ? [FamilyBlock(label: nil, items: sessions)]
+                : SessionFamilies.arrange(sessions, rule: rule, order: settings.familyOrder)
+            let ordered = blocks.flatMap(\.items)
             // 칸은 **목록을 통째로 보고** 세운다. 한 줄씩 그리면 그 칸에서 가장 넓은
             // 글이 얼마나 넓은지를 알 수 없어 정지점을 못 정한다 (`RowTypesetter`).
-            let texts = RowTypesetter.rows(for: sessions, formatter: formatter)
-            let groups = settings.tintRepo ? RowTint.groupColors(for: sessions, among: sessions) : [:]
+            let texts = RowTypesetter.rows(for: ordered, formatter: formatter)
+            let groups = settings.tintRepo
+                ? RowTint.groupColors(for: sessions, among: sessions, rule: rule) : [:]
+            var blockStarts: [Int: FamilyBlock<Session>] = [:]
+            var offset = 0
+            for block in blocks { blockStarts[offset] = block; offset += block.items.count }
             var previousNeededAttention: Bool?
+            var currentBlockLabeled = false
             // 강조는 뷰의 `bounds` 를 칠하므로 **뷰의 폭이 곧 강조의 폭**이다. 뷰는 제 글자
             // 길이에 맞춰 태어나는데(`SessionRowView`), 줄은 알맹이가 있는 마지막 칸에서
             // 끊기므로(`SessionRowStyle.draft`) 칸을 하나 더 가진 줄만 넓어진다. 그대로 두면
@@ -287,18 +299,33 @@ final class MenuBarController: NSObject, NSApplicationDelegate, NSMenuDelegate {
             // (`FloatingPanelController`) — 메뉴만 빠져 있었다.
             var rowViews: [NSView] = []
 
-            for (session, text) in zip(sessions, texts) {
-                // 손이 필요한 무리와 그렇지 않은 무리 사이에만 줄을 하나 긋는다.
+            for (index, (session, text)) in zip(ordered, texts).enumerated() {
+                // 손이 필요한 줄과 그렇지 않은 줄 사이에만 선을 하나 긋는다.
                 // 접는 것이 아니라 가르는 것이다.
                 //
                 // 고정한 것은 무리를 새로 만들지 않는다. 같은 무리 안에서 위로 갈 뿐이다 —
                 // 바탕색이 이미 「이건 내가 꽂은 것」을 말하고 있어서, 선까지 그으면
                 // 한 가지를 두 번 말하면서 목록만 잘게 쪼개진다.
-                let needs = session.state.needsAttention
-                if let previous = previousNeededAttention, previous != needs {
-                    menu.addItem(.separator())
+                //
+                // 무리로 묶었으면 선은 덩어리 사이에 긋고 머리줄을 단다. 이름표 있는 덩어리
+                // 안에서는 기다림 선을 긋지 않는다 — 머리줄의 「대기 n」이 말하고, 선을 또
+                // 그으면 무리가 쪼개진다. 혼자인 줄끼리 모인 덩어리는 예전처럼 가른다.
+                if let block = blockStarts[index], rule != .off {
+                    if index > 0 { menu.addItem(.separator()) }
+                    if let label = block.label {
+                        menu.addItem(disabledRow(S.familyHeader(label, count: block.items.count,
+                                                                waiting: block.items.attentionCount)))
+                    }
+                    previousNeededAttention = nil
+                    currentBlockLabeled = block.label != nil
                 }
-                previousNeededAttention = needs
+                if !currentBlockLabeled {
+                    let needs = session.state.needsAttention
+                    if let previous = previousNeededAttention, previous != needs {
+                        menu.addItem(.separator())
+                    }
+                    previousNeededAttention = needs
+                }
                 let item = row(for: session, text: text, groupColor: groups[session.id])
                 if let view = item.view { rowViews.append(view) }
                 menu.addItem(item)

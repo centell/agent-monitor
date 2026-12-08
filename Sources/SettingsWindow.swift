@@ -125,7 +125,20 @@ struct LayoutSettingsView: View {
                     ForEach(EngineTint.allCases) { Text($0.label).tag($0) }
                 }
                 .pickerStyle(.segmented)
-                Toggle(S.tintRepo, isOn: $settings.tintRepo)
+                Picker(S.familyRule, selection: $settings.familyRule) {
+                    ForEach(FamilyRule.allCases) { Text($0.label).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                if settings.familyRule != .off {
+                    Picker(S.familyOrder, selection: $settings.familyOrder) {
+                        ForEach(FamilyOrder.allCases) { Text($0.label).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                }
+                if settings.familyRule == .name || settings.familyRule == .both {
+                    Text(S.familyNote).font(.caption).foregroundStyle(.tertiary)
+                }
+                Toggle(settings.familyRule == .off ? S.tintRepo : S.tintFamily, isOn: $settings.tintRepo)
 
                 Picker(S.codexAppWindow, selection: $settings.codexAppWindow) {
                     Text(S.windowOff).tag(0.0)

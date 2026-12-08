@@ -130,19 +130,54 @@ final class FloatingPanelController: NSObject {
             // 칸은 **보이는 줄을 통째로 보고** 세운다 (`RowTypesetter`). 스킨이 칸마다
             // 굵기를 바꾸므로 스킨도 함께 넘긴다 — 굵어진 글을 보통 굵기로 재면
             // 정지점이 좁아지고, 좁은 정지점은 글을 다음 칸으로 넘겨 버린다.
-            let texts = RowTypesetter.rows(for: shown, formatter: formatter,
+            // 무리로 묶기를 켰으면 덩어리 차례로 다시 세운다 — 메뉴와 같다 (`SessionFamilies`).
+            // 덩어리는 **보이는 줄**로 짓는다. 가려진 형제까지 세면 머리줄의 수가 화면과 안 맞는다.
+            let rule = settings.familyRule
+            let blocks = rule == .off
+                ? [FamilyBlock(label: nil, items: shown)]
+                : SessionFamilies.arrange(shown, rule: rule, order: settings.familyOrder)
+            let ordered = blocks.flatMap(\.items)
+            var blockStarts: [Int: FamilyBlock<Session>] = [:]
+            var offset = 0
+            for block in blocks { blockStarts[offset] = block; offset += block.items.count }
+            let texts = RowTypesetter.rows(for: ordered, formatter: formatter,
                                            size: settings.panelFontSize,
                                            skin: settings.panelSkin,
                                            stopping: stopping)
             // 띠는 보이는 줄끼리 세고, 색은 전체를 보고 정한다 — 메뉴와 같은 색이 나오게 (`RowTint`).
-            let groups = settings.tintRepo ? RowTint.groupColors(for: shown, among: sessions) : [:]
+            let groups = settings.tintRepo
+                ? RowTint.groupColors(for: shown, among: sessions, rule: rule) : [:]
             var previousNeededAttention: Bool?
-            for (session, text) in zip(shown, texts) {
-                let needs = session.state.needsAttention
-                if let previous = previousNeededAttention, previous != needs {
-                    pieces.append(PanelSeparatorView())
+            var currentBlockLabeled = false
+            for (index, (session, text)) in zip(ordered, texts).enumerated() {
+                // 손이 필요한 줄과 그렇지 않은 줄 사이에만 선을 하나 긋는다.
+                // 접는 것이 아니라 가르는 것이다.
+                //
+                // 고정한 것은 무리를 새로 만들지 않는다. 같은 무리 안에서 위로 갈 뿐이다 —
+                // 바탕색이 이미 「이건 내가 꽂은 것」을 말하고 있어서, 선까지 그으면
+                // 한 가지를 두 번 말하면서 목록만 잘게 쪼개진다.
+                //
+                // 무리로 묶었으면 선은 덩어리 사이에 긋고 머리줄을 단다. 이름표 있는 덩어리
+                // 안에서는 기다림 선을 긋지 않는다 — 머리줄의 「대기 n」이 말하고, 선을 또
+                // 그으면 무리가 쪼개진다. 혼자인 줄끼리 모인 덩어리는 예전처럼 가른다.
+                if let block = blockStarts[index], rule != .off {
+                    if index > 0 { pieces.append(PanelSeparatorView()) }
+                    if let label = block.label {
+                        pieces.append(PanelNoteView(
+                            text: S.familyHeader(label, count: block.items.count,
+                                                 waiting: block.items.attentionCount),
+                            size: settings.panelFontSize - 1))
+                    }
+                    previousNeededAttention = nil
+                    currentBlockLabeled = block.label != nil
                 }
-                previousNeededAttention = needs
+                if !currentBlockLabeled {
+                    let needs = session.state.needsAttention
+                    if let previous = previousNeededAttention, previous != needs {
+                        pieces.append(PanelSeparatorView())
+                    }
+                    previousNeededAttention = needs
+                }
 
                 let row = makeRow(session, text: text, groupColor: groups[session.id])
                 if let notice, notice.sessionID == session.id {

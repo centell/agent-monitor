@@ -252,8 +252,20 @@ if args.contains("--list") {
     print(S.listHeader(waiting: waiting, total: sessions.count) + "\n")
     let formatter = RowFormatter(settings: .shared,
                                  nameWidth: RowFormatter.nameWidth(for: sessions))
-    for s in sessions {
-        print(" " + formatter.row(for: s).text)
+    let rule = Settings.shared.familyRule
+    let blocks = rule == .off
+        ? [FamilyBlock(label: nil, items: sessions)]
+        : SessionFamilies.arrange(sessions, rule: rule, order: Settings.shared.familyOrder)
+    for (index, block) in blocks.enumerated() {
+        // 묶었으면 덩어리 사이를 빈 줄로 띄우고 머리줄을 단다 — 메뉴의 선과 같은 자리다.
+        if rule != .off, index > 0 { print("") }
+        if let label = block.label {
+            print(" " + S.familyHeader(label, count: block.items.count,
+                                       waiting: block.items.attentionCount))
+        }
+        for s in block.items {
+            print(" " + formatter.row(for: s).text)
+        }
     }
     if Settings.shared.showSummary, let memory = systemMemory {
         let agentBytes = sessions.compactMap { $0.metrics?.memoryBytes }.reduce(0, +)

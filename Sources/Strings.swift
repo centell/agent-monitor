@@ -608,6 +608,27 @@ public enum S {
     // 「브랜드」를 고르면 적록색약에서 둘이 안 갈린다 — 이 벌이 왜 있는지가 이름에 드러나야 한다.
     static var engineTintAccessible: String { p("색약 배려", "Colorblind-safe", "色覚配慮") }
     static var tintRepo: String      { p("같은 저장소에 색 띠", "Stripe rows from the same repo", "同じリポジトリに色帯") }
+    // 무리로 묶기를 켜면 띠도 그 무리를 따른다 — 이름이 「저장소」로 남으면 거짓말이 된다.
+    static var tintFamily: String    { p("같은 무리에 색 띠", "Stripe rows from the same group", "同じグループに色帯") }
+    static var familyRule: String    { p("무리로 묶기", "Group sessions", "グループにまとめる") }
+    static var familyOff: String     { p("끔", "Off", "オフ") }
+    static var familyByName: String  { p("이름", "Name", "名前") }
+    static var familyByRepo: String  { p("저장소", "Repo", "リポジトリ") }
+    static var familyByBoth: String  { p("둘 다", "Both", "両方") }
+    static var familyOrder: String   { p("무리 차례", "Group order", "グループの順番") }
+    static var familyOrderAttention: String { p("기다림 순", "By waiting", "待ち順") }
+    static var familyOrderName: String { p("이름 순", "By name", "名前順") }
+    static var familyNote: String {
+        p("이름은 마지막 「-」 앞으로 묶습니다 (vcrm-base · vcrm-w1 → vcrm). 「-base」 가 맨 위에 섭니다. 이름을 안 붙여 폴더 이름인 세션은 묶지 않습니다.",
+          "Names group by the part before the last “-” (vcrm-base · vcrm-w1 → vcrm). “-base” goes first. Unnamed sessions (shown by folder name) stay apart.",
+          "名前は最後の「-」の前でまとめます (vcrm-base · vcrm-w1 → vcrm)。「-base」が先頭に来ます。名前のない (フォルダ名の) セッションはまとめません。")
+    }
+    /// 무리 머리줄 — `vcrm · 5` · 기다리는 것이 있으면 `vcrm · 5 · 대기 2`.
+    static func familyHeader(_ label: String, count: Int, waiting: Int) -> String {
+        let head = "\(label) · \(count)"
+        guard waiting > 0 else { return head }
+        return head + p(" · 대기 \(waiting)", " · \(waiting) waiting", " · 待ち \(waiting)")
+    }
     static var codexAppWindow: String { p("codex 앱 스레드", "codex app threads", "codex アプリのスレッド") }
     static var windowOff: String     { p("안 보임", "Hidden", "非表示") }
     static func minutes(_ n: Int) -> String { p("\(n)분", "\(n)m", "\(n)分") }
