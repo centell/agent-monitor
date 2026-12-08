@@ -1,0 +1,34 @@
+# agent-monitor
+
+> agent-monitor is a macOS menu bar app. With several Claude Code or codex sessions open at once, it shows which ones have finished and are waiting for you. It reads the files each session already keeps locally, shows one number in the menu bar (for example "2/5": two waiting, five alive), and sends nothing anywhere. There is no account and no server.
+
+## What it does
+
+- Tells four states apart: waiting on approval, waiting on input, working, running a shell command. The first two need you and rise to the top.
+- Combines four sources in one list: Claude Code in a terminal, the Claude desktop app, codex in a terminal, and codex threads in the ChatGPT app.
+- Hover a row to see what it wants approved or the last thing it said; click a row to bring that session's Terminal.app window to the front.
+- Optional panel to park in a desktop corner, optional Mac notifications and token counters (both off by default).
+- macOS only, universal (Apple Silicon and Intel).
+
+## Install
+
+- Download the latest release from GitHub Releases, unzip it, and move it to where you keep applications.
+- Open it. Releases from 0.9.1 on are signed with a Developer ID and notarised by Apple. Versions up to 0.9.0 are unsigned.
+- The number appears in the menu bar. The first time you click a session row, allow the Terminal control prompt.
+- Or build it yourself: with a Swift compiler, clone the repository and run build.sh. There are no other dependencies.
+
+## Pages
+
+- [Korean](https://agent-monitor.rlidea.app/ko/)
+- [English](https://agent-monitor.rlidea.app/en/)
+- [Japanese](https://agent-monitor.rlidea.app/ja/)
+
+## Links
+
+- [Source on GitHub](https://github.com/centell/agent-monitor)
+- [Releases](https://github.com/centell/agent-monitor/releases/latest)
+- [MIT license](https://github.com/centell/agent-monitor/blob/main/LICENSE)
+
+## About
+
+Open source under the MIT license. Made by RLidea (https://rlidea.app).
