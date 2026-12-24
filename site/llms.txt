@@ -6,7 +6,7 @@
 
 - Tells four states apart: waiting on approval, waiting on input, working, running a shell command. The first two need you and rise to the top.
 - Combines four sources in one list: Claude Code in a terminal, the Claude desktop app, codex in a terminal, and codex threads in the ChatGPT app.
-- Hover a row to see what it wants approved or the last thing it said; click a row to bring that session's Terminal.app window to the front.
+- Hover a row to see what it wants approved or the last thing it said; click a row to bring that session's terminal window (Terminal.app or iTerm2) to the front.
 - Optional panel to park in a desktop corner, optional Mac notifications and token counters (both off by default).
 - macOS only, universal (Apple Silicon and Intel).
 

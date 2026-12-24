@@ -91,37 +91,25 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         UNUserNotificationCenter.current().add(request)
     }
 
-    /// 이 세션의 탭이 맨 앞 Terminal 창에서 선택된 탭인가.
+    /// 이 세션의 탭이 맨 앞 터미널 창에서 선택된 탭인가.
     ///
     /// 훅은 «터미널 앱이 맨 앞인가» 만 봐서, 같은 터미널의 다른 탭을 보고 계셔도
     /// 침묵했다. 여기서는 탭까지 맞춰 본다. 알릴 때만 부르므로 AppleScript 값이 싸다.
     /// 못 재면 앞에 없다고 친다 — 놓치는 것보다 한 번 더 울리는 편이 낫다.
     ///
     /// **메인 스레드에서 돈다.** 그래서 둘을 막는다 — 자동화 권한을 아직 안 받았으면 묻지
-    /// 않고 건너뛰고(묻는 상자가 갱신 한가운데 뜨면 앱이 답을 기다리며 언다), Terminal 이
+    /// 않고 건너뛰고(묻는 상자가 갱신 한가운데 뜨면 앱이 답을 기다리며 언다), 터미널 앱이
     /// 대답을 안 하면 1초에서 끊는다 (기본은 2분이라 그동안 메뉴바가 언다).
     private func isInFront(_ session: Session) -> Bool {
-        guard NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.Terminal",
+        guard let app = TerminalApp(rawValue: NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? ""),
               var tty = TerminalJump.ttyPath(pid: session.hostPid),
-              Self.mayAutomateTerminal() else { return false }
+              app.mayAutomate else { return false }
         // tmux 안이면 세션의 tty 는 pane 의 것이라 어느 탭도 그 값을 안 갖는다.
         // 그 pane 을 보고 있는 창의 tty 로 바꿔 잰다 (`TerminalJump` 와 같은 다리).
         if let client = Tmux.pane(forTTY: tty)?.clientTTY { tty = client }
-        let script = """
-        with timeout of 1 second
-            tell application "Terminal" to return tty of selected tab of front window
-        end timeout
-        """
         var error: NSDictionary?
-        let result = NSAppleScript(source: script)?.executeAndReturnError(&error)
+        let result = NSAppleScript(source: app.frontTTYScript)?.executeAndReturnError(&error)
         return error == nil && result?.stringValue == tty
-    }
-
-    /// 묻지 않고, 이미 허락받았는지만 본다.
-    static func mayAutomateTerminal() -> Bool {
-        let target = NSAppleEventDescriptor(bundleIdentifier: "com.apple.Terminal")
-        guard let desc = target.aeDesc else { return false }
-        return AEDeterminePermissionToAutomateTarget(desc, typeWildCard, typeWildCard, false) == noErr
     }
 
     // MARK: UNUserNotificationCenterDelegate
