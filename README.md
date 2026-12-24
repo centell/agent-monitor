@@ -397,7 +397,7 @@ has to come from recorded days, not from a guess made before any day was recorde
   only recently finished threads are listed. Of terminal codex it takes the interactive session
   (`codex-tui`) alone; `codex exec` has nobody sitting in front of it to wait for.
 - **Terminal.app and iTerm2 only** for the jump-to-terminal feature. Ghostty, WezTerm and kitty each
-  need their own automation path. Inside tmux it reaches the window but not the pane.
+  need their own automation path. Inside tmux it goes all the way to the pane.
   Reopening saved sessions also opens them in Terminal.app, whichever terminal they ran in before.
   On another terminal a row click cannot move anything, but it **says why** — in the clicked row
   for three seconds in the panel, and in a dialog from the menu.
