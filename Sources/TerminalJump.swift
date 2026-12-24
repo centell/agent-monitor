@@ -8,11 +8,11 @@ import Foundation
 /// 터미널 창을 찾아 앞으로 가져온다.
 ///
 /// **그 고리가 한 번 끊기는 자리가 있다 — tmux.** tmux 안의 세션이 쥔 tty 는 pane 의
-/// pty 라 어느 창도 그 값을 갖고 있지 않다. 그래서 탭을 못 찾으면 거기서 끝내지 않고
-/// `Tmux` 에게 그 pane 이 보이는 창의 tty 를 물어 한 다리를 더 건넌다.
+/// pty 라 어느 창도 그 값을 갖고 있지 않다. 그래서 `Tmux` 에게 그 pane 이 보이는 창의
+/// tty 를 물어 한 다리를 더 건넌다.
 ///
-/// 지금은 macOS 기본 Terminal.app 만 다룬다. iTerm2·Ghostty 등은 각자 다른
-/// 자동화 통로를 쓰므로 나중에 이 파일에 더한다.
+/// Terminal.app 과 iTerm2 를 다룬다 (`TerminalApp`). Ghostty 등은 각자 다른 자동화
+/// 통로를 쓰므로 나중에 거기에 더한다.
 enum TerminalJump {
 
     enum Outcome {
@@ -62,22 +62,18 @@ enum TerminalJump {
 
     // MARK: 이동
 
-    /// 문을 순서대로 두드린다.
+    /// tmux 안이면 그 세션을 보고 있는 **창의** tty 로, 아니면 세션의 tty 그대로 탭을 찾는다.
     ///
-    ///   ① 세션의 tty 를 그대로 가진 탭 — 터미널에서 바로 띄운 세션이 여기서 끝난다.
-    ///   ② 없으면 tmux 에게 묻는다. tmux 안이면 그 세션을 보고 있는 **창의** tty 로 다시 ①.
+    /// tmux 를 먼저 묻는다. pane 의 tty 는 어느 탭도 갖고 있지 않아서, 그것으로 찾으면 켜진
+    /// 터미널 앱을 모두 헛되이 거치고, 아직 허락받지 않은 앱이면 쓸데없는 권한 상자까지 뜬다.
     ///
-    /// ②에서 창을 먼저 앞으로 가져오고 **그 다음에** pane 을 세운다. 순서를 뒤집으면,
-    /// 못 가는 창(Terminal.app 이 아닌 터미널)일 때 도착하지도 못한 채 남의 tmux 화면만
+    /// 창을 먼저 앞으로 가져오고 **그 다음에** pane 을 세운다. 순서를 뒤집으면,
+    /// 못 가는 창(`TerminalApp` 에 없는 터미널)일 때 도착하지도 못한 채 남의 tmux 화면만
     /// 바꿔 놓게 된다. 도착한 뒤에 바꾸면 실패가 아무것도 건드리지 않는다.
     @discardableResult
     static func jump(pid: Int32) -> Outcome {
         guard let tty = ttyPath(pid: pid) else { return .noTTY }
-
-        let direct = raise(tty: tty)
-        guard case .windowNotFound = direct else { return direct }
-
-        guard let pane = Tmux.pane(forTTY: tty) else { return .windowNotFound }
+        guard let pane = Tmux.pane(forTTY: tty) else { return raise(tty: tty) }
         guard let clientTTY = pane.clientTTY else { return .tmuxDetached(pane.sessionName) }
 
         let arrived = raise(tty: clientTTY)
@@ -85,36 +81,27 @@ enum TerminalJump {
         return arrived
     }
 
-    /// 이 tty 를 가진 탭을 찾아 앞으로 가져온다.
+    /// 이 tty 를 가진 탭을 찾아 앞으로 가져온다. 켜져 있는 터미널 앱에 차례로 묻는다.
     ///
-    /// 창마다 `try` 를 한 겹 더 두른다. Terminal 의 창 목록에는 id 도 이름도 없는 `item`
-    /// 이 섞여 들 때가 있고, 그 창의 `tabs` 를 읽으면 -1728 로 스크립트 전체가 죽는다.
-    /// 그러면 그 창 **뒤에** 있는 세션은 모두 못 가고 앞에 있는 세션만 가서, 「어떤 줄은
-    /// 되고 어떤 줄은 안 된다」로 보인다.
+    /// 한 앱에서 막혀도(권한 없음·오류) 다음 앱을 마저 묻는다. 끝까지 못 찾았을 때만 처음
+    /// 막힌 까닭을 돌려준다 — 그 세션이 바로 그 앱에 있었을 수 있기 때문이다.
     private static func raise(tty: String) -> Outcome {
-        let escaped = tty.replacingOccurrences(of: "\"", with: "\\\"")
-        let script = """
-        tell application "Terminal"
-            repeat with w in windows
-                try
-                    repeat with t in tabs of w
-                        try
-                            if (tty of t) is "\(escaped)" then
-                                set selected of t to true
-                                set index of w to 1
-                                activate
-                                return "moved"
-                            end if
-                        end try
-                    end repeat
-                end try
-            end repeat
-        end tell
-        return "notfound"
-        """
+        var blocked: Outcome?
+        for app in TerminalApp.allCases where app.isRunning {
+            let outcome = raise(tty: tty, in: app)
+            switch outcome {
+            case .moved:          return outcome
+            case .windowNotFound: continue
+            default:              blocked = blocked ?? outcome
+            }
+        }
+        return blocked ?? .windowNotFound
+    }
 
+    private static func raise(tty: String, in app: TerminalApp) -> Outcome {
+        let escaped = tty.replacingOccurrences(of: "\"", with: "\\\"")
         var error: NSDictionary?
-        guard let apple = NSAppleScript(source: script) else { return .failed(S.errScript) }
+        guard let apple = NSAppleScript(source: app.raiseScript(tty: escaped)) else { return .failed(S.errScript) }
         let result = apple.executeAndReturnError(&error)
 
         if let error {

@@ -232,9 +232,9 @@ public enum S {
           "ターミナルの窓が見つかりませんでした")
     }
     static var jumpNoWindowDetail: String {
-        p("그 탭이 닫혔거나, Terminal.app 이 아닌 터미널일 수 있습니다. 이 앱은 아직 Terminal.app 만 압니다.",
-          "The tab may be closed, or it may be a terminal other than Terminal.app — the only one this app knows so far.",
-          "そのタブが閉じられたか、Terminal.app 以外のターミナルかもしれません。このアプリはまだ Terminal.app しか知りません。")
+        p("그 탭이 닫혔거나, 이 앱이 모르는 터미널일 수 있습니다. 지금은 Terminal.app 과 iTerm2 만 압니다.",
+          "The tab may be closed, or it may be in a terminal this app does not know — so far it knows Terminal.app and iTerm2.",
+          "そのタブが閉じられたか、このアプリが知らないターミナルかもしれません。今のところ Terminal.app と iTerm2 だけを知っています。")
     }
 
     /// 줄 자리에 들어가는 말이라 짧게 둔다. 붙이는 방법은 `~Detail` 이 말한다.
@@ -673,27 +673,27 @@ public enum S {
     // MARK: 터미널 이동
 
     static var permissionTitle: String {
-        p("터미널을 제어할 권한이 없습니다", "No permission to control Terminal",
+        p("터미널을 제어할 권한이 없습니다", "No permission to control the terminal",
           "ターミナルを操作する権限がありません")
     }
     static var permissionBody: String {
         p("""
-          세션 창으로 이동하려면 Terminal 제어를 허용해야 합니다.
+          세션 창으로 이동하려면 그 터미널 앱(Terminal · iTerm2)의 제어를 허용해야 합니다.
 
           시스템 설정 → 개인정보 보호 및 보안 → 자동화 에서
-          AgentMonitor 아래의 Terminal 을 켜 주세요.
+          AgentMonitor 아래의 그 터미널 앱을 켜 주세요.
           """,
           """
-          Focusing a session's window needs permission to control Terminal.
+          Focusing a session's window needs permission to control its terminal app (Terminal or iTerm2).
 
           System Settings → Privacy & Security → Automation,
-          then enable Terminal under AgentMonitor.
+          then enable that terminal app under AgentMonitor.
           """,
           """
-          セッションの窓へ移動するには、Terminal の操作を許可する必要があります。
+          セッションの窓へ移動するには、そのターミナルアプリ（Terminal・iTerm2）の操作を許可する必要があります。
 
           システム設定 → プライバシーとセキュリティ → オートメーション で
-          AgentMonitor の下にある Terminal を入れてください。
+          AgentMonitor の下にあるそのターミナルアプリを入れてください。
           """)
     }
     static var okButton: String      { p("확인", "OK", "OK") }
@@ -728,8 +728,8 @@ public enum S {
         p("터미널이 없는 세션입니다", "no terminal for this session", "ターミナルの無いセッションです")
     }
     static var logNoWindow: String {
-        p("tty 는 있으나 Terminal 창을 못 찾았습니다", "has a tty but no Terminal window matched",
-          "tty はあるが Terminal の窓が見つかりませんでした")
+        p("tty 는 있으나 터미널 창을 못 찾았습니다", "has a tty but no terminal window matched",
+          "tty はあるがターミナルの窓が見つかりませんでした")
     }
     static func logFailed(_ message: String) -> String {
         p("이동 실패 — \(message)", "jump failed — \(message)", "移動失敗 — \(message)")

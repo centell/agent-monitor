@@ -427,7 +427,7 @@ final class SessionReopen {
     /// 대답이 늦으면 2초에서 끊는다. 탭이 없는 창(설정 창 등)은 건넌다.
     static func terminalLayout() -> [String: (window: Int, tab: Int)] {
         guard !NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.Terminal").isEmpty,
-              Notifier.mayAutomateTerminal() else { return [:] }
+              TerminalApp.terminal.mayAutomate else { return [:] }
         let script = """
         with timeout of 2 seconds
             tell application "Terminal"

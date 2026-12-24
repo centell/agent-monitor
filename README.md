@@ -289,8 +289,8 @@ again replaces the app and relaunches it if it was running. Pass `--no-run` to s
 Pass `--no-install` to compile only and leave the running app alone — your open windows stay put,
 and that app remains on the previous build.
 
-The first time you click a session row, macOS asks for permission to control Terminal. That
-permission is what moves the window; without it the jump does nothing.
+The first time you click a session row, macOS asks for permission to control that terminal app
+(Terminal and iTerm2 are asked separately). That permission is what moves the window; without it the jump does nothing.
 
 ## Using it
 
@@ -306,7 +306,7 @@ settings.
   how the source is written into the name, and how long a finished codex app thread stays listed.
   **Notify** posts a Mac notification when a session finishes or starts waiting for approval
   (off by default). Clicking it goes to that session; it stays quiet while you are looking at that
-  session's tab, which it can tell in Terminal.app only — elsewhere it always notifies.
+  session's tab, which it can tell in Terminal.app and iTerm2 only — elsewhere it always notifies.
   A live preview renders real sessions through the same code the menu uses, so what you see is
   what you get.
 
@@ -396,7 +396,7 @@ has to come from recorded days, not from a guess made before any day was recorde
   process of its own, so it shows no memory or CPU and cannot be told apart from one still open —
   only recently finished threads are listed. Of terminal codex it takes the interactive session
   (`codex-tui`) alone; `codex exec` has nobody sitting in front of it to wait for.
-- **Terminal.app only** for the jump-to-terminal feature. iTerm2, Ghostty, WezTerm and kitty each
+- **Terminal.app and iTerm2 only** for the jump-to-terminal feature. Ghostty, WezTerm and kitty each
   need their own automation path. Inside tmux it reaches the window but not the pane.
   Reopening saved sessions also opens them in Terminal.app, whichever terminal they ran in before.
   On another terminal a row click cannot move anything, but it **says why** — in the clicked row
